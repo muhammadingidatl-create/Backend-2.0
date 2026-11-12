@@ -102,6 +102,8 @@ class TicketListSerializer(serializers.ModelSerializer):
     assignee = UserSerializer(read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     is_overdue = serializers.BooleanField(read_only=True)
+    category_detail = CategorySerializer(source="category", read_only=True)
+    location_detail = LocationSerializer(source="location", read_only=True)
 
     class Meta:
         model = Ticket
@@ -119,6 +121,8 @@ class TicketListSerializer(serializers.ModelSerializer):
             "created_at",
             "due_at",
             "is_overdue",
+            "category_detail",
+            "location_detail",
         )
 
 
@@ -171,6 +175,16 @@ class TicketCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Тема должна быть не короче 5 символов.")
         return value.strip()
 
+    def validate_category(self, value):
+        if value is not None and not value.is_active:
+            raise serializers.ValidationError("Категория деактивирована и недоступна.")
+        return value
+
+    def validate_location(self, value):
+        # Пока Location плоская. Когда появится иерархия корпус-этаж-помещение,
+        # здесь будет проверка принадлежности.
+        return value
+
 
 class TicketUpdateSerializer(serializers.ModelSerializer):
     """Редактирование заявки. Смена статуса и исполнителя — только через действия."""
@@ -178,6 +192,14 @@ class TicketUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Ticket
         fields = ("title", "description", "priority", "category", "location")
+
+    def validate_category(self, value):
+        if value is not None and not value.is_active:
+            raise serializers.ValidationError("Категория деактивирована и недоступна.")
+        return value
+
+    def validate_location(self, value):
+        return value
 
 
 # --- тела запросов для действий над заявкой ---
