@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.sqlite3
+.env
+.pytest_cache/
+.DS_Store
+staticfiles/
+.coverage
+coverage.xml
+media/
+
+# личные материалы к защите, в репозиторий не идут
+docs/DEFENSE.md
+docs/PLAN.md
+docs/DEMO.md
+ПОДГОТОВКА.md
+
+# CI отключён: на бесплатном тарифе нужны верифицированные раннеры
+.gitlab-ci.yml
+ПРОМПТ_ПРЕЗЕНТАЦИЯ.md
+ЗАДАЧИ_КОМАНДЕ.md
+РАЗБОР_ПО_УЧАСТНИКАМ.md
+ДЕМОНСТРАЦИЯ.md

@@ -1,0 +1,3618 @@
+openapi: 3.0.3
+info:
+  title: Help-desk АХО кампуса — API
+  version: 1.0.0
+  description: Внутренняя система управления заявками. Backend MVP.
+paths:
+  /api/v1/attachments/{id}/download/:
+    get:
+      operationId: v1_attachments_download_retrieve
+      description: |-
+        Отдача вложения с проверкой прав на заявку.
+
+        Файлы не лежат в публичной раздаче: фотографии помещений и документы
+        доступны только участникам заявки и сотрудникам службы.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - tickets
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/csrf/:
+    get:
+      operationId: v1_auth_csrf_retrieve
+      description: Выдаёт CSRF-куку и токен. Нужен браузерному клиенту перед первым
+        небезопасным запросом при работе по сессии.
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/login/:
+    post:
+      operationId: v1_auth_login_create
+      description: Вход по email и паролю. Возвращает пару токенов и профиль.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/logout/:
+    post:
+      operationId: v1_auth_logout_create
+      description: 'Выход: гасим сессию Django и отзываем refresh-токен, если он передан.'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '205':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: v1_auth_me_retrieve
+      description: Текущий пользователь, его роли и статус.
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: v1_auth_me_partial_update
+      description: Текущий пользователь, его роли и статус.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileUpdateRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/auth/password/:
+    post:
+      operationId: v1_auth_password_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/refresh/:
+    post:
+      operationId: v1_auth_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/v1/auth/register/:
+    post:
+      operationId: v1_auth_register_create
+      description: Регистрация. Публичный endpoint, учётка создаётся в статусе ожидания.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Register'
+          description: ''
+  /api/v1/auth/verify/:
+    post:
+      operationId: v1_auth_verify_create
+      description: |-
+        Takes a token and indicates if it is valid.  This view provides no
+        information about a token's fitness for a particular use.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenVerifyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenVerifyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenVerifyRequest'
+        required: true
+      responses:
+        '200':
+          description: No response body
+  /api/v1/categories/:
+    get:
+      operationId: v1_categories_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCategoryList'
+          description: ''
+  /api/v1/categories/{id}/:
+    get:
+      operationId: v1_categories_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this категория.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/consent/accept/:
+    post:
+      operationId: v1_consent_accept_create
+      description: Принять актуальную версию согласия (например, после её обновления).
+      tags:
+      - consent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentAcceptRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConsentAcceptRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConsentAcceptRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentAccept'
+          description: ''
+  /api/v1/consent/current/:
+    get:
+      operationId: v1_consent_current_retrieve
+      description: Актуальная версия согласия на обработку персональных данных.
+      tags:
+      - consent
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentVersion'
+          description: ''
+  /api/v1/locations/:
+    get:
+      operationId: v1_locations_list
+      parameters:
+      - in: query
+        name: building
+        schema:
+          type: string
+          title: Корпус
+          enum:
+          - A
+          - B
+        description: |-
+          * `A` - Корпус А
+          * `B` - Корпус Б
+      - in: query
+        name: floor
+        schema:
+          type: integer
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: zone
+        schema:
+          type: string
+          title: Зона
+          enum:
+          - cluster
+          - game
+          - kitchen
+          - meeting
+          - tech
+          - wc
+        description: |-
+          * `cluster` - Учебный кластер
+          * `game` - Игровая
+          * `kitchen` - Кухня
+          * `meeting` - Переговорная
+          * `wc` - Санузел
+          * `tech` - Техническое помещение
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLocationList'
+          description: ''
+  /api/v1/locations/{id}/:
+    get:
+      operationId: v1_locations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this помещение.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+  /api/v1/notifications/:
+    get:
+      operationId: v1_notifications_list
+      description: Уведомления текущего пользователя. Чужие не видны никому, включая
+        админа.
+      parameters:
+      - in: query
+        name: is_read
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: ticket
+        schema:
+          type: integer
+      - in: query
+        name: type
+        schema:
+          type: string
+          title: Тип
+          enum:
+          - sla_breached
+          - ticket_assigned
+          - ticket_cancelled
+          - ticket_closed
+          - ticket_commented
+          - ticket_completed
+          - ticket_created
+          - ticket_rejected
+          - ticket_reopened
+          - ticket_started
+        description: |-
+          * `ticket_created` - Заявка создана
+          * `ticket_assigned` - Вам назначена заявка
+          * `ticket_started` - Работы начаты
+          * `ticket_rejected` - Исполнитель отказался
+          * `ticket_completed` - Заявка выполнена
+          * `ticket_reopened` - Заявка переоткрыта
+          * `ticket_closed` - Заявка закрыта
+          * `ticket_cancelled` - Заявка отменена
+          * `ticket_commented` - Новый комментарий
+          * `sla_breached` - Нарушен срок SLA
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: ''
+  /api/v1/notifications/{id}/:
+    get:
+      operationId: v1_notifications_retrieve
+      description: Уведомления текущего пользователя. Чужие не видны никому, включая
+        админа.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this уведомление.
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/v1/notifications/{id}/read/:
+    post:
+      operationId: v1_notifications_read_create
+      description: Уведомления текущего пользователя. Чужие не видны никому, включая
+        админа.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this уведомление.
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/v1/notifications/preferences/:
+    get:
+      operationId: v1_notifications_preferences_retrieve
+      description: Настройки доставки уведомлений текущего пользователя.
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreference'
+          description: ''
+    patch:
+      operationId: v1_notifications_preferences_partial_update
+      description: Настройки доставки уведомлений текущего пользователя.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationPreferenceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationPreferenceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationPreferenceRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreference'
+          description: ''
+  /api/v1/notifications/read-all/:
+    post:
+      operationId: v1_notifications_read_all_create
+      description: Уведомления текущего пользователя. Чужие не видны никому, включая
+        админа.
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/notifications/unread-count/:
+    get:
+      operationId: v1_notifications_unread_count_retrieve
+      description: Уведомления текущего пользователя. Чужие не видны никому, включая
+        админа.
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/reports/executors/:
+    get:
+      operationId: v1_reports_executors_retrieve
+      description: 'Отчёт по исполнителям: сколько назначено, закрыто, просрочено.'
+      tags:
+      - reports
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/reports/export/:
+    get:
+      operationId: v1_reports_export_retrieve
+      description: Выгрузка заявок в CSV — то, что руководитель откроет в Excel.
+      tags:
+      - reports
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/reports/summary/:
+    get:
+      operationId: v1_reports_summary_retrieve
+      description: Сводный отчёт по заявкам.
+      tags:
+      - reports
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/v1/roles/:
+    get:
+      operationId: v1_roles_list
+      description: Справочник ролей.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - roles
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRoleList'
+          description: ''
+  /api/v1/roles/{id}/:
+    get:
+      operationId: v1_roles_retrieve
+      description: Справочник ролей.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this роль.
+        required: true
+      tags:
+      - roles
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+          description: ''
+  /api/v1/tickets/:
+    get:
+      operationId: v1_tickets_list
+      description: CRUD и действия над заявками.
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          type: integer
+      - in: query
+        name: category
+        schema:
+          type: integer
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: location
+        schema:
+          type: integer
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+        description: мои заявки
+      - in: query
+        name: number
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+        description: просроченные
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: priority
+        schema:
+          type: string
+          title: Приоритет
+          enum:
+          - critical
+          - high
+          - low
+          - normal
+        description: |-
+          * `low` - Низкий
+          * `normal` - Обычный
+          * `high` - Высокий
+          * `critical` - Критический
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          title: Статус
+          enum:
+          - assigned
+          - cancelled
+          - closed
+          - done
+          - in_progress
+          - new
+          - reopened
+        description: |-
+          * `new` - Новая
+          * `assigned` - Назначена
+          * `in_progress` - В работе
+          * `done` - Выполнена
+          * `reopened` - Переоткрыта
+          * `closed` - Закрыта
+          * `cancelled` - Отменена
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTicketListList'
+          description: ''
+    post:
+      operationId: v1_tickets_create
+      description: CRUD и действия над заявками.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCreate'
+          description: ''
+  /api/v1/tickets/{id}/:
+    get:
+      operationId: v1_tickets_retrieve
+      description: CRUD и действия над заявками.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+    put:
+      operationId: v1_tickets_update
+      description: CRUD и действия над заявками.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketUpdateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketUpdate'
+          description: ''
+    patch:
+      operationId: v1_tickets_partial_update
+      description: CRUD и действия над заявками.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketUpdate'
+          description: ''
+    delete:
+      operationId: v1_tickets_destroy
+      description: CRUD и действия над заявками.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/tickets/{id}/assign/:
+    post:
+      operationId: v1_tickets_assign_create
+      description: Назначить исполнителя (диспетчер / администратор).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AssignRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/tickets/{id}/attachments/:
+    get:
+      operationId: v1_tickets_attachments_list
+      description: 'Файлы заявки: фото «до», «после» и прочие вложения.'
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          type: integer
+      - in: query
+        name: category
+        schema:
+          type: integer
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date-time
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      - in: query
+        name: location
+        schema:
+          type: integer
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+        description: мои заявки
+      - in: query
+        name: number
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+        description: просроченные
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: priority
+        schema:
+          type: string
+          title: Приоритет
+          enum:
+          - critical
+          - high
+          - low
+          - normal
+        description: |-
+          * `low` - Низкий
+          * `normal` - Обычный
+          * `high` - Высокий
+          * `critical` - Критический
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          title: Статус
+          enum:
+          - assigned
+          - cancelled
+          - closed
+          - done
+          - in_progress
+          - new
+          - reopened
+        description: |-
+          * `new` - Новая
+          * `assigned` - Назначена
+          * `in_progress` - В работе
+          * `done` - Выполнена
+          * `reopened` - Переоткрыта
+          * `closed` - Закрыта
+          * `cancelled` - Отменена
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAttachmentList'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+          description: ''
+    post:
+      operationId: v1_tickets_attachments_create
+      description: 'Файлы заявки: фото «до», «после» и прочие вложения.'
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          type: integer
+      - in: query
+        name: category
+        schema:
+          type: integer
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date-time
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      - in: query
+        name: location
+        schema:
+          type: integer
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+        description: мои заявки
+      - in: query
+        name: number
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+        description: просроченные
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: priority
+        schema:
+          type: string
+          title: Приоритет
+          enum:
+          - critical
+          - high
+          - low
+          - normal
+        description: |-
+          * `low` - Низкий
+          * `normal` - Обычный
+          * `high` - Высокий
+          * `critical` - Критический
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          title: Статус
+          enum:
+          - assigned
+          - cancelled
+          - closed
+          - done
+          - in_progress
+          - new
+          - reopened
+        description: |-
+          * `new` - Новая
+          * `assigned` - Назначена
+          * `in_progress` - В работе
+          * `done` - Выполнена
+          * `reopened` - Переоткрыта
+          * `closed` - Закрыта
+          * `cancelled` - Отменена
+      tags:
+      - v1
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachmentUploadRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AttachmentUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAttachmentList'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+          description: ''
+  /api/v1/tickets/{id}/cancel/:
+    post:
+      operationId: v1_tickets_cancel_create
+      description: Отменить заявку (автор, диспетчер, администратор).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/tickets/{id}/comments/:
+    get:
+      operationId: v1_tickets_comments_list
+      description: Список комментариев и добавление нового.
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          type: integer
+      - in: query
+        name: category
+        schema:
+          type: integer
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date-time
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      - in: query
+        name: location
+        schema:
+          type: integer
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+        description: мои заявки
+      - in: query
+        name: number
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+        description: просроченные
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: priority
+        schema:
+          type: string
+          title: Приоритет
+          enum:
+          - critical
+          - high
+          - low
+          - normal
+        description: |-
+          * `low` - Низкий
+          * `normal` - Обычный
+          * `high` - Высокий
+          * `critical` - Критический
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          title: Статус
+          enum:
+          - assigned
+          - cancelled
+          - closed
+          - done
+          - in_progress
+          - new
+          - reopened
+        description: |-
+          * `new` - Новая
+          * `assigned` - Назначена
+          * `in_progress` - В работе
+          * `done` - Выполнена
+          * `reopened` - Переоткрыта
+          * `closed` - Закрыта
+          * `cancelled` - Отменена
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommentList'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+          description: ''
+    post:
+      operationId: v1_tickets_comments_create
+      description: Список комментариев и добавление нового.
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          type: integer
+      - in: query
+        name: category
+        schema:
+          type: integer
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date-time
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      - in: query
+        name: location
+        schema:
+          type: integer
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+        description: мои заявки
+      - in: query
+        name: number
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+        description: просроченные
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: priority
+        schema:
+          type: string
+          title: Приоритет
+          enum:
+          - critical
+          - high
+          - low
+          - normal
+        description: |-
+          * `low` - Низкий
+          * `normal` - Обычный
+          * `high` - Высокий
+          * `critical` - Критический
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          title: Статус
+          enum:
+          - assigned
+          - cancelled
+          - closed
+          - done
+          - in_progress
+          - new
+          - reopened
+        description: |-
+          * `new` - Новая
+          * `assigned` - Назначена
+          * `in_progress` - В работе
+          * `done` - Выполнена
+          * `reopened` - Переоткрыта
+          * `closed` - Закрыта
+          * `cancelled` - Отменена
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CommentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCommentList'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+          description: ''
+  /api/v1/tickets/{id}/complete/:
+    post:
+      operationId: v1_tickets_complete_create
+      description: Завершить работы (исполнитель). Описание результата обязательно.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CompleteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CompleteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/tickets/{id}/confirm/:
+    post:
+      operationId: v1_tickets_confirm_create
+      description: Подтвердить выполнение и оценить результат (заявитель).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/tickets/{id}/links/:
+    get:
+      operationId: v1_tickets_links_list
+      description: 'Связи заявки: дубликаты, связанные, блокирующие.'
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          type: integer
+      - in: query
+        name: category
+        schema:
+          type: integer
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date-time
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      - in: query
+        name: location
+        schema:
+          type: integer
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+        description: мои заявки
+      - in: query
+        name: number
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+        description: просроченные
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: priority
+        schema:
+          type: string
+          title: Приоритет
+          enum:
+          - critical
+          - high
+          - low
+          - normal
+        description: |-
+          * `low` - Низкий
+          * `normal` - Обычный
+          * `high` - Высокий
+          * `critical` - Критический
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          title: Статус
+          enum:
+          - assigned
+          - cancelled
+          - closed
+          - done
+          - in_progress
+          - new
+          - reopened
+        description: |-
+          * `new` - Новая
+          * `assigned` - Назначена
+          * `in_progress` - В работе
+          * `done` - Выполнена
+          * `reopened` - Переоткрыта
+          * `closed` - Закрыта
+          * `cancelled` - Отменена
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTicketLinkList'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketLink'
+          description: ''
+    post:
+      operationId: v1_tickets_links_create
+      description: 'Связи заявки: дубликаты, связанные, блокирующие.'
+      parameters:
+      - in: query
+        name: assignee
+        schema:
+          type: integer
+      - in: query
+        name: category
+        schema:
+          type: integer
+      - in: query
+        name: created_after
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: created_before
+        schema:
+          type: string
+          format: date-time
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      - in: query
+        name: location
+        schema:
+          type: integer
+      - in: query
+        name: mine
+        schema:
+          type: boolean
+        description: мои заявки
+      - in: query
+        name: number
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - in: query
+        name: overdue
+        schema:
+          type: boolean
+        description: просроченные
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: priority
+        schema:
+          type: string
+          title: Приоритет
+          enum:
+          - critical
+          - high
+          - low
+          - normal
+        description: |-
+          * `low` - Низкий
+          * `normal` - Обычный
+          * `high` - Высокий
+          * `critical` - Критический
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          title: Статус
+          enum:
+          - assigned
+          - cancelled
+          - closed
+          - done
+          - in_progress
+          - new
+          - reopened
+        description: |-
+          * `new` - Новая
+          * `assigned` - Назначена
+          * `in_progress` - В работе
+          * `done` - Выполнена
+          * `reopened` - Переоткрыта
+          * `closed` - Закрыта
+          * `cancelled` - Отменена
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketLinkCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TicketLinkCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TicketLinkCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTicketLinkList'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketLink'
+          description: ''
+  /api/v1/tickets/{id}/reject/:
+    post:
+      operationId: v1_tickets_reject_create
+      description: Отказаться от заявки с указанием причины (исполнитель).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/tickets/{id}/reopen/:
+    post:
+      operationId: v1_tickets_reopen_create
+      description: Переоткрыть заявку (заявитель, один раз).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/tickets/{id}/start/:
+    post:
+      operationId: v1_tickets_start_create
+      description: Взять заявку в работу (исполнитель).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/tickets/{id}/status/:
+    post:
+      operationId: v1_tickets_status_create
+      description: Прямая смена статуса (диспетчер / администратор).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this заявка.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusChangeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StatusChangeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StatusChangeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/tickets/by-number/{number}/:
+    get:
+      operationId: v1_tickets_by_number_retrieve
+      description: Поиск заявки по человекочитаемому номеру вида 2026-00001.
+      parameters:
+      - in: path
+        name: number
+        schema:
+          type: string
+          pattern: ^[\w-]+$
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetail'
+          description: ''
+  /api/v1/users/:
+    get:
+      operationId: v1_users_list
+      description: Пользователи. Читают сотрудники службы, администрирование — только
+        админ.
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: roles__code
+        schema:
+          type: string
+          title: Код
+          enum:
+          - admin
+          - dispatcher
+          - employee
+          - executor
+          - guest
+          - manager
+          - peer
+          - security
+          - tenant
+        description: |-
+          * `guest` - Гость
+          * `employee` - Сотрудник
+          * `peer` - Учащийся
+          * `tenant` - Арендатор
+          * `security` - Служба безопасности
+          * `executor` - Исполнитель
+          * `dispatcher` - Диспетчер
+          * `manager` - Руководитель
+          * `admin` - Администратор
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          title: Статус
+          enum:
+          - active
+          - blocked
+          - deleted
+          - pending_approval
+        description: |-
+          * `pending_approval` - Ожидает подтверждения
+          * `active` - Активен
+          * `blocked` - Заблокирован
+          * `deleted` - Удалён (анонимизирован)
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserPublicList'
+          description: ''
+  /api/v1/users/{id}/:
+    get:
+      operationId: v1_users_retrieve
+      description: Пользователи. Читают сотрудники службы, администрирование — только
+        админ.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this пользователь.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPublic'
+          description: ''
+  /api/v1/users/{id}/approve/:
+    post:
+      operationId: v1_users_approve_create
+      description: Подтвердить учётную запись и выдать рабочую роль.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this пользователь.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveUserRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApproveUserRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApproveUserRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/block/:
+    post:
+      operationId: v1_users_block_create
+      description: Заблокировать учётную запись.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this пользователь.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/gdpr-delete/:
+    delete:
+      operationId: v1_users_gdpr_delete_destroy
+      description: 'GDPR: обезличить профиль, сохранив связанные заявки.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this пользователь.
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/users/{id}/roles/:
+    post:
+      operationId: v1_users_roles_create
+      description: Выдать роль пользователю (только администратор).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this пользователь.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleAssignRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RoleAssignRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RoleAssignRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/users/{id}/roles/{role_code}/:
+    delete:
+      operationId: v1_users_roles_destroy
+      description: Отозвать роль у пользователя (только администратор).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this пользователь.
+        required: true
+      - in: path
+        name: role_code
+        schema:
+          type: string
+        required: true
+      tags:
+      - v1
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+components:
+  schemas:
+    ApproveUserRequest:
+      type: object
+      description: Подтверждение учётной записи администратором с выдачей роли.
+      properties:
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleCodeEnum'
+          title: Код
+    AssignRequest:
+      type: object
+      properties:
+        assignee_id:
+          type: integer
+      required:
+      - assignee_id
+    Attachment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        download_url:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AttachmentKindEnum'
+          readOnly: true
+          title: Тип
+        uploaded_by:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+        original_name:
+          type: string
+          readOnly: true
+          title: Исходное имя
+        size:
+          type: integer
+          readOnly: true
+          title: Размер, байт
+        content_type:
+          type: string
+          readOnly: true
+          title: MIME-тип
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Создано
+      required:
+      - content_type
+      - created_at
+      - download_url
+      - id
+      - kind
+      - original_name
+      - size
+      - uploaded_by
+    AttachmentKindEnum:
+      enum:
+      - before
+      - after
+      - extra
+      type: string
+      description: |-
+        * `before` - До работ
+        * `after` - После работ
+        * `extra` - Дополнительно
+    AttachmentUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/AttachmentKindEnum'
+          default: extra
+      required:
+      - file
+    BlankEnum:
+      enum:
+      - ''
+    BuildingEnum:
+      enum:
+      - A
+      - B
+      type: string
+      description: |-
+        * `A` - Корпус А
+        * `B` - Корпус Б
+    CancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 1000
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 100
+        slug:
+          type: string
+          title: Код
+          maxLength: 100
+          pattern: ^[-a-zA-Z0-9_]+$
+        default_sla_hours:
+          type: integer
+          title: SLA, часов
+        is_active:
+          type: boolean
+          title: Активна
+      required:
+      - id
+      - name
+      - slug
+    ChangePasswordRequest:
+      type: object
+      properties:
+        old_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - new_password
+      - old_password
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        ticket:
+          type: integer
+          readOnly: true
+          title: Заявка
+        author:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+        text:
+          type: string
+          title: Текст
+        is_internal:
+          type: boolean
+          title: Служебный
+          description: Виден только сотрудникам службы, заявитель его не получает.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Создано
+      required:
+      - author
+      - created_at
+      - id
+      - text
+      - ticket
+    CommentRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          title: Текст
+        is_internal:
+          type: boolean
+          title: Служебный
+          description: Виден только сотрудникам службы, заявитель его не получает.
+      required:
+      - text
+    CompleteRequest:
+      type: object
+      properties:
+        resolution:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - resolution
+    ConfirmRequest:
+      type: object
+      properties:
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+          maxLength: 1000
+      required:
+      - rating
+    ConsentAccept:
+      type: object
+      description: Принятие актуальной версии согласия уже зарегистрированным пользователем.
+      properties:
+        accepted:
+          type: boolean
+      required:
+      - accepted
+    ConsentAcceptRequest:
+      type: object
+      description: Принятие актуальной версии согласия уже зарегистрированным пользователем.
+      properties:
+        accepted:
+          type: boolean
+      required:
+      - accepted
+    ConsentVersion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        version:
+          type: string
+          title: Версия
+          maxLength: 20
+        body:
+          type: string
+          title: Текст согласия
+        effective_at:
+          type: string
+          format: date-time
+          title: Действует с
+      required:
+      - body
+      - id
+      - version
+    Location:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        building:
+          allOf:
+          - $ref: '#/components/schemas/BuildingEnum'
+          title: Корпус
+        floor:
+          type: integer
+          title: Этаж
+        zone:
+          allOf:
+          - $ref: '#/components/schemas/LocationZoneEnum'
+          title: Зона
+        name:
+          type: string
+          title: Название/номер
+          maxLength: 100
+      required:
+      - building
+      - floor
+      - id
+      - name
+      - zone
+    LocationZoneEnum:
+      enum:
+      - cluster
+      - game
+      - kitchen
+      - meeting
+      - wc
+      - tech
+      type: string
+      description: |-
+        * `cluster` - Учебный кластер
+        * `game` - Игровая
+        * `kitchen` - Кухня
+        * `meeting` - Переговорная
+        * `wc` - Санузел
+        * `tech` - Техническое помещение
+    LoginRequest:
+      type: object
+      description: Вход по email + паролю. В токен кладём роли и статус.
+      properties:
+        email:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - password
+    LogoutRequest:
+      type: object
+      description: Выход. refresh нужен только для токенного режима, при сессии не
+        обязателен.
+      properties:
+        refresh:
+          type: string
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/NotificationTypeEnum'
+          readOnly: true
+          title: Тип
+        type_display:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          title: Заголовок
+        body:
+          type: string
+          readOnly: true
+          title: Текст
+        ticket:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Заявка
+        ticket_number:
+          type: string
+          readOnly: true
+        is_read:
+          type: boolean
+          readOnly: true
+          title: Прочитано
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Создано
+        read_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Прочитано в
+      required:
+      - body
+      - created_at
+      - id
+      - is_read
+      - read_at
+      - ticket
+      - ticket_number
+      - title
+      - type
+      - type_display
+    NotificationPreference:
+      type: object
+      properties:
+        email:
+          type: boolean
+          title: На почту
+        quiet_mode:
+          type: boolean
+          title: Тихий режим
+        quiet_start:
+          type: string
+          format: time
+          nullable: true
+          title: Тишина с
+        quiet_end:
+          type: string
+          format: time
+          nullable: true
+          title: Тишина до
+    NotificationTypeEnum:
+      enum:
+      - ticket_created
+      - ticket_assigned
+      - ticket_started
+      - ticket_rejected
+      - ticket_completed
+      - ticket_reopened
+      - ticket_closed
+      - ticket_cancelled
+      - ticket_commented
+      - sla_breached
+      type: string
+      description: |-
+        * `ticket_created` - Заявка создана
+        * `ticket_assigned` - Вам назначена заявка
+        * `ticket_started` - Работы начаты
+        * `ticket_rejected` - Исполнитель отказался
+        * `ticket_completed` - Заявка выполнена
+        * `ticket_reopened` - Заявка переоткрыта
+        * `ticket_closed` - Заявка закрыта
+        * `ticket_cancelled` - Заявка отменена
+        * `ticket_commented` - Новый комментарий
+        * `sla_breached` - Нарушен срок SLA
+    PaginatedAttachmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+    PaginatedCategoryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+    PaginatedCommentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+    PaginatedLocationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Location'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+    PaginatedRoleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+    PaginatedTicketLinkList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketLink'
+    PaginatedTicketListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketList'
+    PaginatedUserPublicList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserPublic'
+    PatchedNotificationPreferenceRequest:
+      type: object
+      properties:
+        email:
+          type: boolean
+          title: На почту
+        quiet_mode:
+          type: boolean
+          title: Тихий режим
+        quiet_start:
+          type: string
+          format: time
+          nullable: true
+          title: Тишина с
+        quiet_end:
+          type: string
+          format: time
+          nullable: true
+          title: Тишина до
+    PatchedProfileUpdateRequest:
+      type: object
+      description: |-
+        Правка собственного профиля.
+
+        Email и username менять нельзя: по email пользователь связывается с учётной
+        записью в Keycloak, и подмена адреса позволила бы занять чужой аккаунт
+        до его первого входа.
+      properties:
+        full_name:
+          type: string
+          title: ФИО
+          maxLength: 150
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 32
+    PatchedTicketUpdateRequest:
+      type: object
+      description: Редактирование заявки. Смена статуса и исполнителя — только через
+        действия.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          title: Тема
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          title: Описание
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          title: Приоритет
+        category:
+          type: integer
+          nullable: true
+          title: Категория
+        location:
+          type: integer
+          nullable: true
+          title: Помещение
+    ReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - reason
+    Register:
+      type: object
+      description: 'Регистрация: роль `guest`, статус `pending_approval`, согласие
+        обязательно.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        username:
+          type: string
+          title: Имя пользователя
+          description: Обязательное поле. Не более 150 символов. Только буквы, цифры
+            и символы @/./+/-/_.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        full_name:
+          type: string
+          title: ФИО
+          maxLength: 150
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 32
+      required:
+      - email
+      - id
+    RegisterRequest:
+      type: object
+      description: 'Регистрация: роль `guest`, статус `pending_approval`, согласие
+        обязательно.'
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        username:
+          type: string
+          minLength: 1
+          title: Имя пользователя
+          description: Обязательное поле. Не более 150 символов. Только буквы, цифры
+            и символы @/./+/-/_.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        full_name:
+          type: string
+          title: ФИО
+          maxLength: 150
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 32
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        consent_accepted:
+          type: boolean
+          writeOnly: true
+      required:
+      - consent_accepted
+      - email
+      - password
+    Role:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          allOf:
+          - $ref: '#/components/schemas/RoleCodeEnum'
+          title: Код
+        name:
+          type: string
+          title: Название
+          maxLength: 64
+        description:
+          type: string
+          title: Описание
+      required:
+      - code
+      - id
+      - name
+    RoleAssignRequest:
+      type: object
+      properties:
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleCodeEnum'
+          title: Код
+      required:
+      - role
+    RoleCodeEnum:
+      enum:
+      - guest
+      - employee
+      - peer
+      - tenant
+      - security
+      - executor
+      - dispatcher
+      - manager
+      - admin
+      type: string
+      description: |-
+        * `guest` - Гость
+        * `employee` - Сотрудник
+        * `peer` - Учащийся
+        * `tenant` - Арендатор
+        * `security` - Служба безопасности
+        * `executor` - Исполнитель
+        * `dispatcher` - Диспетчер
+        * `manager` - Руководитель
+        * `admin` - Администратор
+    RoleRequest:
+      type: object
+      properties:
+        code:
+          allOf:
+          - $ref: '#/components/schemas/RoleCodeEnum'
+          title: Код
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 64
+        description:
+          type: string
+          title: Описание
+      required:
+      - code
+      - name
+    StatusChangeRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/TicketStatusEnum'
+        comment:
+          type: string
+          maxLength: 1000
+      required:
+      - status
+    StatusHistory:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        from_status:
+          title: Из статуса
+          oneOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        to_status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          title: В статус
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+        comment:
+          type: string
+          title: Комментарий
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Когда
+      required:
+      - actor
+      - created_at
+      - id
+      - to_status
+    TicketCreate:
+      type: object
+      description: Создание заявки. Автор и статус проставляются сервером, не клиентом.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          title: Тема
+          maxLength: 200
+        description:
+          type: string
+          title: Описание
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          title: Приоритет
+        category:
+          type: integer
+          nullable: true
+          title: Категория
+        location:
+          type: integer
+          nullable: true
+          title: Помещение
+      required:
+      - description
+      - id
+      - title
+    TicketCreateRequest:
+      type: object
+      description: Создание заявки. Автор и статус проставляются сервером, не клиентом.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          title: Тема
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          title: Описание
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          title: Приоритет
+        category:
+          type: integer
+          nullable: true
+          title: Категория
+        location:
+          type: integer
+          nullable: true
+          title: Помещение
+      required:
+      - description
+      - title
+    TicketDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          title: Номер
+          description: Человекочитаемый номер вида 2026-00001, по нему ищут заявку.
+          maxLength: 20
+        title:
+          type: string
+          title: Тема
+          maxLength: 200
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          title: Статус
+        status_display:
+          type: string
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          title: Приоритет
+        category:
+          type: integer
+          nullable: true
+          title: Категория
+        location:
+          type: integer
+          nullable: true
+          title: Помещение
+        applicant:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Создано
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Срок по SLA
+        is_overdue:
+          type: boolean
+          readOnly: true
+        description:
+          type: string
+          title: Описание
+        resolution:
+          type: string
+          title: Результат работ
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+          nullable: true
+          title: Оценка
+        reopen_count:
+          type: integer
+          title: Переоткрытий
+        cancel_reason:
+          type: string
+          title: Причина отмены
+        assigned_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Назначена
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Выполнена
+        closed_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Закрыта
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Обновлено
+        comments:
+          type: string
+          readOnly: true
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusHistory'
+          readOnly: true
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+          readOnly: true
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketLink'
+          readOnly: true
+      required:
+      - applicant
+      - assignee
+      - attachments
+      - comments
+      - created_at
+      - description
+      - history
+      - id
+      - is_overdue
+      - links
+      - status_display
+      - title
+      - updated_at
+    TicketLink:
+      type: object
+      description: |-
+        Связь заявок.
+
+        Тема связанной заявки показывается только сотрудникам службы: заявитель
+        не должен через связи узнавать содержание чужих обращений.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        target:
+          type: integer
+          title: Связанная заявка
+        target_number:
+          type: string
+          readOnly: true
+        target_title:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/TicketLinkKindEnum'
+          title: Тип связи
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Когда
+      required:
+      - created_at
+      - id
+      - kind
+      - target
+      - target_number
+      - target_title
+    TicketLinkCreateRequest:
+      type: object
+      properties:
+        target_id:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/TicketLinkKindEnum'
+      required:
+      - kind
+      - target_id
+    TicketLinkKindEnum:
+      enum:
+      - duplicate
+      - related
+      - blocked_by
+      type: string
+      description: |-
+        * `duplicate` - Дубликат
+        * `related` - Связанная
+        * `blocked_by` - Заблокирована заявкой
+    TicketList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          title: Номер
+          description: Человекочитаемый номер вида 2026-00001, по нему ищут заявку.
+          maxLength: 20
+        title:
+          type: string
+          title: Тема
+          maxLength: 200
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TicketStatusEnum'
+          title: Статус
+        status_display:
+          type: string
+          readOnly: true
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          title: Приоритет
+        category:
+          type: integer
+          nullable: true
+          title: Категория
+        location:
+          type: integer
+          nullable: true
+          title: Помещение
+        applicant:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+        assignee:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Создано
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Срок по SLA
+        is_overdue:
+          type: boolean
+          readOnly: true
+      required:
+      - applicant
+      - assignee
+      - created_at
+      - id
+      - is_overdue
+      - status_display
+      - title
+    TicketPriorityEnum:
+      enum:
+      - low
+      - normal
+      - high
+      - critical
+      type: string
+      description: |-
+        * `low` - Низкий
+        * `normal` - Обычный
+        * `high` - Высокий
+        * `critical` - Критический
+    TicketStatusEnum:
+      enum:
+      - new
+      - assigned
+      - in_progress
+      - done
+      - reopened
+      - closed
+      - cancelled
+      type: string
+      description: |-
+        * `new` - Новая
+        * `assigned` - Назначена
+        * `in_progress` - В работе
+        * `done` - Выполнена
+        * `reopened` - Переоткрыта
+        * `closed` - Закрыта
+        * `cancelled` - Отменена
+    TicketUpdate:
+      type: object
+      description: Редактирование заявки. Смена статуса и исполнителя — только через
+        действия.
+      properties:
+        title:
+          type: string
+          title: Тема
+          maxLength: 200
+        description:
+          type: string
+          title: Описание
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          title: Приоритет
+        category:
+          type: integer
+          nullable: true
+          title: Категория
+        location:
+          type: integer
+          nullable: true
+          title: Помещение
+      required:
+      - description
+      - title
+    TicketUpdateRequest:
+      type: object
+      description: Редактирование заявки. Смена статуса и исполнителя — только через
+        действия.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          title: Тема
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          title: Описание
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/TicketPriorityEnum'
+          title: Приоритет
+        category:
+          type: integer
+          nullable: true
+          title: Категория
+        location:
+          type: integer
+          nullable: true
+          title: Помещение
+      required:
+      - description
+      - title
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    TokenVerifyRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - token
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Публичный id
+        email:
+          type: string
+          format: email
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          title: Имя пользователя
+          description: Обязательное поле. Не более 150 символов. Только буквы, цифры
+            и символы @/./+/-/_.
+        full_name:
+          type: string
+          title: ФИО
+          maxLength: 150
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 32
+        telegram_chat_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Для миграции пользователей со старого Telegram-бота.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/UserStatusEnum'
+          readOnly: true
+          title: Статус
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+          readOnly: true
+        role_codes:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Активный
+          description: Отметьте, если пользователь должен считаться активным. Уберите
+            эту отметку вместо удаления учётной записи.
+      required:
+      - email
+      - id
+      - is_active
+      - role_codes
+      - roles
+      - status
+      - telegram_chat_id
+      - uid
+      - username
+    UserPublic:
+      type: object
+      description: |-
+        Урезанное представление пользователя.
+
+        Исполнителю для работы достаточно имени и роли: почта, телефон и
+        Telegram — персональные данные, доступ к ним есть только у диспетчера
+        и администратора.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+          title: ФИО
+        role_codes:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - full_name
+      - id
+      - role_codes
+    UserRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          title: ФИО
+          maxLength: 150
+        phone:
+          type: string
+          title: Телефон
+          maxLength: 32
+    UserStatusEnum:
+      enum:
+      - pending_approval
+      - active
+      - blocked
+      - deleted
+      type: string
+      description: |-
+        * `pending_approval` - Ожидает подтверждения
+        * `active` - Активен
+        * `blocked` - Заблокирован
+        * `deleted` - Удалён (анонимизирован)
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

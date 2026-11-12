@@ -1,0 +1,238 @@
+{
+  "realm": "helpdesk",
+  "displayName": "Help-desk АХО кампуса",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "accessTokenLifespan": 3600,
+  "ssoSessionIdleTimeout": 28800,
+  "roles": {
+    "realm": [
+      {
+        "name": "guest",
+        "description": "Гость"
+      },
+      {
+        "name": "employee",
+        "description": "Сотрудник"
+      },
+      {
+        "name": "peer",
+        "description": "Учащийся"
+      },
+      {
+        "name": "tenant",
+        "description": "Арендатор"
+      },
+      {
+        "name": "security",
+        "description": "Служба безопасности"
+      },
+      {
+        "name": "executor",
+        "description": "Исполнитель"
+      },
+      {
+        "name": "dispatcher",
+        "description": "Диспетчер"
+      },
+      {
+        "name": "manager",
+        "description": "Руководитель"
+      },
+      {
+        "name": "admin",
+        "description": "Администратор"
+      },
+      {
+        "name": "default-roles-helpdesk",
+        "description": "Роли по умолчанию для нового пользователя",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "guest"
+          ],
+          "client": {
+            "account": [
+              "view-profile",
+              "manage-account"
+            ]
+          }
+        },
+        "clientRole": false
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "helpdesk-backend",
+      "name": "Help-desk Backend (BFF)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "helpdesk-backend-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8000/*",
+        "http://127.0.0.1:8000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:8000",
+        "http://127.0.0.1:8000"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:8000/*##http://127.0.0.1:8000/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "realm_roles",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "full name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "jabrail@campus.ru",
+      "email": "jabrail@campus.ru",
+      "firstName": "Джабраил",
+      "lastName": "Темурзиев",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Bootcamp2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "admin"
+      ]
+    },
+    {
+      "username": "tamerlan@campus.ru",
+      "email": "tamerlan@campus.ru",
+      "firstName": "Тамерлан",
+      "lastName": "Баркинхоев",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Bootcamp2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "dispatcher"
+      ]
+    },
+    {
+      "username": "bers@campus.ru",
+      "email": "bers@campus.ru",
+      "firstName": "Берс",
+      "lastName": "Барахоев",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Bootcamp2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "executor"
+      ]
+    },
+    {
+      "username": "yasmina@campus.ru",
+      "email": "yasmina@campus.ru",
+      "firstName": "Ясмина",
+      "lastName": "Бекова",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Bootcamp2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "manager"
+      ]
+    },
+    {
+      "username": "hadi@campus.ru",
+      "email": "hadi@campus.ru",
+      "firstName": "Хади",
+      "lastName": "Хамхоева",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Bootcamp2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "employee"
+      ]
+    },
+    {
+      "username": "guest@campus.ru",
+      "email": "guest@campus.ru",
+      "firstName": "Гость",
+      "lastName": "Кампуса",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Bootcamp2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "guest"
+      ]
+    }
+  ],
+  "defaultRole": {
+    "name": "default-roles-helpdesk",
+    "description": "Роли по умолчанию для нового пользователя",
+    "composite": true,
+    "clientRole": false
+  }
+}

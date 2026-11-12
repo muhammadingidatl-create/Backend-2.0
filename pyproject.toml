@@ -1,0 +1,40 @@
+[tool.ruff]
+target-version = "py39"
+line-length = 99
+extend-exclude = ["migrations", ".venv"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort: порядок импортов
+    "B",        # bugbear: типовые ловушки
+    "UP",       # устаревшие конструкции
+    "DJ",       # специфика Django
+    "S",        # bandit: безопасность
+    "C4",       # comprehensions
+    "RET",      # возвраты
+]
+ignore = [
+    "S101",     # assert — нормальная практика в тестах
+    "RET504",   # именованная переменная перед return читается лучше
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106", "S311"]          # пароли-заглушки в фикстурах
+"config/settings.py" = ["S105", "E501"]       # ключи по умолчанию для разработки
+"apps/tickets/services.py" = ["S324"]
+# демо-данные, а не криптография
+"apps/users/management/commands/seed_demo.py" = ["S311"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
+
+[tool.coverage.run]
+source = ["apps", "config"]
+omit = ["*/migrations/*", "*/tests/*", "manage.py", "*/asgi.py", "*/wsgi.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]

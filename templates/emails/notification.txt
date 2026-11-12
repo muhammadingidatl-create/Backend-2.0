@@ -1,0 +1,11 @@
+{{ notification.title }}
+
+{{ notification.body }}
+{% if notification.ticket %}
+Заявка: {{ notification.ticket.number }} — {{ notification.ticket.title }}
+Статус: {{ notification.ticket.get_status_display }}{% if ticket_url %}
+Открыть: {{ ticket_url }}{% endif %}
+{% endif %}
+--
+Help-desk АХО кампуса. Это письмо отправлено автоматически.
+Отключить письма можно в настройках уведомлений.
