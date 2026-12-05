@@ -178,7 +178,7 @@ EMAIL_HOST_PASSWORD=...
 ```bash
 ruff check .          # линтер: pyflakes, isort, bugbear, bandit, Django-правила
 ruff format .         # единый формат
-pytest                # 117 тестов
+pytest                # 147 тестов
 coverage run -m pytest && coverage report   # покрытие 91%
 ```
 
