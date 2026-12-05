@@ -112,7 +112,7 @@ docs/                   OpenAPI specification & architecture docs
 ```bash
 ruff check .                                # Linter: pyflakes, isort, bugbear, bandit (SAST)
 ruff format .                               # Code formatting
-pytest                                      # Run 117 automated tests
+pytest                                      # Run 147 automated tests
 coverage run -m pytest && coverage report   # Check test coverage (91%)
 ```
 
