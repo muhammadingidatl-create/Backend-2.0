@@ -11,7 +11,7 @@ An internal service-desk and facility management ticket system built with **Djan
 | **Authentication** | Keycloak (OIDC) + Django Sessions / JWT | BFF architecture (tokens never exposed to the browser) |
 | **Database** | PostgreSQL (SQLite for local dev) | Relational ticket & audit history storage |
 | **API Docs** | drf-spectacular → OpenAPI 3 | Auto-generated Swagger UI (`/api/docs/`) |
-| **Testing & SAST** | pytest (117 tests, 91% coverage) + Ruff (`bandit`) | Automated security linting & functional testing |
+| **Testing & SAST** | pytest (147 tests, 91% coverage) + Ruff (`bandit`) | Automated security linting & functional testing |
 
 ## 🔒 Security Architecture & Hardening (AppSec Highlights)
 
@@ -75,7 +75,7 @@ apps/
     services.py         Core business logic & state transitions
     permissions.py      Object-level contextual permissions
     views.py            DRF ViewSets (CRUD + custom actions)
-tests/                  117 automated test scenarios (91% coverage)
+tests/                  147 automated test scenarios (91% coverage)
 docs/                   OpenAPI specification & architecture docs
 ```
 
